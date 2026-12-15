@@ -1,0 +1,7 @@
+pipeline: "B"
+description: "Polarity norm + CLAHE + median restoration + adaptive Gaussian threshold"
+clahe_clip: 2.0
+clahe_grid: [8, 8]
+median_ksize: 3
+adaptive_block: 75
+adaptive_c: -5

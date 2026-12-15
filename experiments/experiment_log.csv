@@ -1,0 +1,176 @@
+run_id,date,author,pipeline,stage,method,parameters,seed,time_sec,mean_iou,std_iou,mean_map,mean_count_err,mean_psnr
+EXP-001,2026-12-11,George Amir,Baseline-1,threshold,fixed_127,thresh=127,42,2.957,0.0597,0.1313,0.0125,37.11,N/A
+EXP-002,2026-12-11,George Amir,Baseline-2,threshold+morph,otsu+open3,ksize=3,42,5.004,0.7594,0.1861,0.3879,13.76,N/A
+EXP-003,2026-12-11,Jana Yasser,Pipeline-A,enhancement+seg,clahe+otsu,clip=2.0,42,4.406,0.7832,0.1744,0.382,12.83,N/A
+EXP-004,2026-12-11,Adham Hatem,Pipeline-B,rest+adaptive,clahe+med3+adap,"block=75,c=-5",42,11.213,0.6798,0.175,0.2375,28.54,N/A
+EXP-005,2026-12-11,Mohammed Tarek,Pipeline-C,full,clahe+med3+otsu+morph,otsu+ellipse3,42,35.436,0.7724,0.1738,0.363,16.82,N/A
+EXP-006,2026-12-11,Mohammed Tarek,Pipeline-C+watershed,full+split,clahe+med3+otsu+morph+watershed,min_dist=5,42,23.683,0.7724,0.1738,0.4185,11.45,N/A
+EXP-007,2026-12-11,Jana Yasser,Tune-Kernel,restoration,median,ksize=3,42,16.644,0.7724,0.1738,0.363,16.82,N/A
+EXP-008,2026-12-11,Jana Yasser,Tune-Kernel,restoration,median,ksize=5,42,12.513,0.7671,0.173,0.3569,17.21,N/A
+EXP-009,2026-12-11,Jana Yasser,Tune-Kernel,restoration,median,ksize=7,42,15.895,0.7559,0.1714,0.3354,18.16,N/A
+EXP-010,2026-12-11,Adham Hatem,Tune-Threshold,segmentation,global,method=global,42,9.044,0.2403,0.2804,0.0578,31.22,N/A
+EXP-011,2026-12-11,Adham Hatem,Tune-Threshold,segmentation,otsu,method=otsu,42,9.577,0.7724,0.1738,0.363,16.82,N/A
+EXP-012,2026-12-11,Adham Hatem,Tune-Threshold,segmentation,adaptive,method=adaptive,42,9.846,0.6834,0.1709,0.2579,17.39,N/A
+EXP-013,2026-12-11,Youssef Mamdouh,Tune-Morph,morphology,ellipse,"shape=ellipse,ksize=3",42,9.542,0.7724,0.1738,0.363,16.82,N/A
+EXP-014,2026-12-11,Youssef Mamdouh,Tune-Morph,morphology,ellipse,"shape=ellipse,ksize=5",42,10.563,0.7535,0.1712,0.3143,19.71,N/A
+EXP-015,2026-12-11,Youssef Mamdouh,Tune-Morph,morphology,ellipse,"shape=ellipse,ksize=7",42,11.476,0.7298,0.1696,0.2765,22.09,N/A
+EXP-016,2026-12-11,Youssef Mamdouh,Tune-Morph,morphology,rect,"shape=rect,ksize=3",42,9.525,0.771,0.1738,0.3553,17.54,N/A
+EXP-017,2026-12-11,Ahmad Mamoud,Tune-Freq-D0,frequency,butterworth_lpf,"D0=25.0,order=2,sigma=25",42,0.0,N/A,N/A,N/A,N/A,bw=30.42dB / med=29.00dB
+EXP-018,2026-12-11,Ahmad Mamoud,Tune-Freq-D0,frequency,butterworth_lpf,"D0=45.0,order=2,sigma=25",42,0.0,N/A,N/A,N/A,N/A,bw=29.85dB / med=29.00dB
+EXP-019,2026-12-11,Ahmad Mamoud,Tune-Freq-D0,frequency,butterworth_lpf,"D0=70.0,order=2,sigma=25",42,0.0,N/A,N/A,N/A,N/A,bw=27.93dB / med=29.00dB
+ABL-001,2026-12-11,Jana Yasser,Ablation-NoCLAHE,enhancement,none,use_clahe=False,42,9.62,0.7541,0.1839,0.3591,16.81,N/A
+ABL-002,2026-12-11,Adham Hatem,Ablation-AdaptiveVsOtsu,segmentation,adaptive_75,"block=75,c=-5",42,10.196,0.6834,0.1709,0.2579,17.39,N/A
+ABL-003,2026-12-11,Youssef Mamdouh,Ablation-NoMorphology,morphology,none,use_morphology=False,42,2.625,0.7832,0.175,0.387,13.74,N/A
+ABL-004,2026-12-11,Ahmad Mamoud,Ablation-NoMedian,restoration,none,use_median=False,42,8.18,0.7719,0.1737,0.3632,16.7,N/A
+ABL-005,2026-12-11,Youssef Mamdouh,Ablation-Watershed,splitting,watershed,min_dist=5,42,13.826,0.7724,0.1738,0.4185,11.45,N/A
+ENH-001,2026-12-11,Jana Yasser,Study-enhancement,enhancement,identity,"method=identity,mean_iou=0.7679,std_after=16.2412",42,0.0537,0.7679,N/A,N/A,N/A,N/A
+ENH-002,2026-12-11,Jana Yasser,Study-enhancement,enhancement,negative,"method=negative,mean_iou=0.0205,std_after=16.2412",42,0.0537,0.0205,N/A,N/A,N/A,N/A
+ENH-003,2026-12-11,Jana Yasser,Study-enhancement,enhancement,log,"method=log,mean_iou=0.7261,std_after=30.1848",42,0.0537,0.7261,N/A,N/A,N/A,N/A
+ENH-004,2026-12-11,Jana Yasser,Study-enhancement,enhancement,gamma<1,"method=gamma<1,mean_iou=0.7926,std_after=21.3942",42,0.0537,0.7926,N/A,N/A,N/A,N/A
+ENH-005,2026-12-11,Jana Yasser,Study-enhancement,enhancement,gamma>1,"method=gamma>1,mean_iou=0.6022,std_after=10.3258",42,0.0537,0.6022,N/A,N/A,N/A,N/A
+ENH-006,2026-12-11,Jana Yasser,Study-enhancement,enhancement,stretch,"method=stretch,mean_iou=0.751,std_after=59.4819",42,0.0537,0.751,N/A,N/A,N/A,N/A
+ENH-007,2026-12-11,Jana Yasser,Study-enhancement,enhancement,hist_eq,"method=hist_eq,mean_iou=0.278,std_after=65.5622",42,0.0537,0.278,N/A,N/A,N/A,N/A
+ENH-008,2026-12-11,Jana Yasser,Study-enhancement,enhancement,clahe,"method=clahe,mean_iou=0.7893,std_after=27.8712",42,0.0537,0.7893,N/A,N/A,N/A,N/A
+ENH-009,2026-12-11,Jana Yasser,Study-enhancement,enhancement,mean_3x3,"method=mean_3x3,mean_iou=0.7603,std_after=15.8445",42,0.0537,0.7603,N/A,N/A,N/A,N/A
+ENH-010,2026-12-11,Jana Yasser,Study-enhancement,enhancement,gaussian_5x5,"method=gaussian_5x5,mean_iou=0.7599,std_after=15.7346",42,0.0537,0.7599,N/A,N/A,N/A,N/A
+ENH-011,2026-12-11,Jana Yasser,Study-enhancement,enhancement,median_3x3,"method=median_3x3,mean_iou=0.7696,std_after=15.9934",42,0.0537,0.7696,N/A,N/A,N/A,N/A
+ENH-012,2026-12-11,Jana Yasser,Study-enhancement,enhancement,sharpen_laplacian,"method=sharpen_laplacian,mean_iou=0.7594,std_after=17.1761",42,0.0537,0.7594,N/A,N/A,N/A,N/A
+ENH-013,2026-12-11,Jana Yasser,Study-enhancement,enhancement,sharpen_gradient,"method=sharpen_gradient,mean_iou=0.7649,std_after=18.575",42,0.0537,0.7649,N/A,N/A,N/A,N/A
+SMO-001,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,none,"noise=gaussian,level=25.0,filter=none,mse=399.1565,psnr=22.1956,otsu_iou=0.2537",42,0.0873,0.2537,N/A,N/A,N/A,22.196
+SMO-002,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,mean_3x3,"noise=gaussian,level=25.0,filter=mean_3x3,mse=80.4762,psnr=29.1204,otsu_iou=0.6162",42,0.0873,0.6162,N/A,N/A,N/A,29.12
+SMO-003,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,gaussian_5x5,"noise=gaussian,level=25.0,filter=gaussian_5x5,mse=70.9989,psnr=29.6954,otsu_iou=0.6328",42,0.0873,0.6328,N/A,N/A,N/A,29.695
+SMO-004,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,median_3x3,"noise=gaussian,level=25.0,filter=median_3x3,mse=82.7879,psnr=29.0533,otsu_iou=0.5044",42,0.0873,0.5044,N/A,N/A,N/A,29.053
+SMO-005,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,none,"noise=salt_pepper,level=0.05,filter=none,mse=1432.6697,psnr=16.6049,otsu_iou=0.0886",42,0.0873,0.0886,N/A,N/A,N/A,16.605
+SMO-006,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,mean_3x3,"noise=salt_pepper,level=0.05,filter=mean_3x3,mse=191.8897,psnr=25.3419,otsu_iou=0.3254",42,0.0873,0.3254,N/A,N/A,N/A,25.342
+SMO-007,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,gaussian_5x5,"noise=salt_pepper,level=0.05,filter=gaussian_5x5,mse=153.5699,psnr=26.3085,otsu_iou=0.4047",42,0.0873,0.4047,N/A,N/A,N/A,26.309
+SMO-008,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,median_3x3,"noise=salt_pepper,level=0.05,filter=median_3x3,mse=2.5719,psnr=46.5908,otsu_iou=0.7657",42,0.0873,0.7657,N/A,N/A,N/A,46.591
+SMO-009,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,none,"noise=speckle,level=0.15,filter=none,mse=109.5803,psnr=37.1029,otsu_iou=0.7303",42,0.0873,0.7303,N/A,N/A,N/A,37.103
+SMO-010,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,mean_3x3,"noise=speckle,level=0.15,filter=mean_3x3,mse=16.1604,psnr=42.8374,otsu_iou=0.7578",42,0.0873,0.7578,N/A,N/A,N/A,42.837
+SMO-011,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,gaussian_5x5,"noise=speckle,level=0.15,filter=gaussian_5x5,mse=13.604,psnr=43.099,otsu_iou=0.7581",42,0.0873,0.7581,N/A,N/A,N/A,43.099
+SMO-012,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,median_3x3,"noise=speckle,level=0.15,filter=median_3x3,mse=24.7076,psnr=41.7715,otsu_iou=0.7578",42,0.0873,0.7578,N/A,N/A,N/A,41.771
+SMO-013,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,none,"noise=poisson,level=20.0,filter=none,mse=391.4125,psnr=25.0561,otsu_iou=0.3962",42,0.0873,0.3962,N/A,N/A,N/A,25.056
+SMO-014,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,mean_3x3,"noise=poisson,level=20.0,filter=mean_3x3,mse=54.0639,psnr=34.0101,otsu_iou=0.7091",42,0.0873,0.7091,N/A,N/A,N/A,34.01
+SMO-015,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,gaussian_5x5,"noise=poisson,level=20.0,filter=gaussian_5x5,mse=43.7985,psnr=35.0921,otsu_iou=0.7208",42,0.0873,0.7208,N/A,N/A,N/A,35.092
+SMO-016,2026-12-11,Jana Yasser,Study-smoothing_vs_noise,smoothing_vs_noise,median_3x3,"noise=poisson,level=20.0,filter=median_3x3,mse=97.226,psnr=30.589,otsu_iou=0.6477",42,0.0873,0.6477,N/A,N/A,N/A,30.589
+RES-001,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=gaussian,level=10.0,filter=input (unprocessed),mse=75.9296,psnr=29.4062",42,0.1272,N/A,N/A,N/A,N/A,29.406
+RES-002,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=gaussian,level=10.0,filter=arithmetic_mean,mse=13.7356,psnr=36.9097",42,0.1272,N/A,N/A,N/A,N/A,36.91
+RES-003,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=gaussian,level=10.0,filter=harmonic_mean,mse=52.7552,psnr=31.7858",42,0.1272,N/A,N/A,N/A,N/A,31.786
+RES-004,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=gaussian,level=10.0,filter=median,mse=17.796,psnr=35.7502",42,0.1272,N/A,N/A,N/A,N/A,35.75
+RES-005,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=gaussian,level=10.0,filter=max,mse=301.9186,psnr=23.3888",42,0.1272,N/A,N/A,N/A,N/A,23.389
+RES-006,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=gaussian,level=10.0,filter=min,mse=160.7197,psnr=27.4895",42,0.1272,N/A,N/A,N/A,N/A,27.49
+RES-007,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=gaussian,level=10.0,filter=midpoint,mse=33.0997,psnr=33.1495",42,0.1272,N/A,N/A,N/A,N/A,33.149
+RES-008,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=gaussian,level=10.0,filter=alpha_trimmed,mse=13.477,psnr=37.0069",42,0.1272,N/A,N/A,N/A,N/A,37.007
+RES-009,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=gaussian,level=25.0,filter=input (unprocessed),mse=399.1565,psnr=22.1956",42,0.1272,N/A,N/A,N/A,N/A,22.196
+RES-010,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=gaussian,level=25.0,filter=arithmetic_mean,mse=80.4762,psnr=29.1204",42,0.1272,N/A,N/A,N/A,N/A,29.12
+RES-011,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=gaussian,level=25.0,filter=harmonic_mean,mse=155.5208,psnr=27.1395",42,0.1272,N/A,N/A,N/A,N/A,27.139
+RES-012,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=gaussian,level=25.0,filter=median,mse=82.7879,psnr=29.0533",42,0.1272,N/A,N/A,N/A,N/A,29.053
+RES-013,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=gaussian,level=25.0,filter=max,mse=1582.3704,psnr=16.1667",42,0.1272,N/A,N/A,N/A,N/A,16.167
+RES-014,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=gaussian,level=25.0,filter=min,mse=455.2235,psnr=24.2339",42,0.1272,N/A,N/A,N/A,N/A,24.234
+RES-015,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=gaussian,level=25.0,filter=midpoint,mse=240.4579,psnr=24.5323",42,0.1272,N/A,N/A,N/A,N/A,24.532
+RES-016,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=gaussian,level=25.0,filter=alpha_trimmed,mse=64.0258,psnr=30.1318",42,0.1272,N/A,N/A,N/A,N/A,30.132
+RES-017,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=gaussian,level=45.0,filter=input (unprocessed),mse=1178.0402,psnr=17.4742",42,0.1272,N/A,N/A,N/A,N/A,17.474
+RES-018,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=gaussian,level=45.0,filter=arithmetic_mean,mse=282.1206,psnr=23.6872",42,0.1272,N/A,N/A,N/A,N/A,23.687
+RES-019,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=gaussian,level=45.0,filter=harmonic_mean,mse=325.2658,psnr=24.3652",42,0.1272,N/A,N/A,N/A,N/A,24.365
+RES-020,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=gaussian,level=45.0,filter=median,mse=233.0776,psnr=24.5443",42,0.1272,N/A,N/A,N/A,N/A,24.544
+RES-021,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=gaussian,level=45.0,filter=max,mse=4836.9745,psnr=11.4375",42,0.1272,N/A,N/A,N/A,N/A,11.437
+RES-022,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=gaussian,level=45.0,filter=min,mse=1041.223,psnr=22.5196",42,0.1272,N/A,N/A,N/A,N/A,22.52
+RES-023,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=gaussian,level=45.0,filter=midpoint,mse=904.3268,psnr=18.7754",42,0.1272,N/A,N/A,N/A,N/A,18.775
+RES-024,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=gaussian,level=45.0,filter=alpha_trimmed,mse=190.6126,psnr=25.3635",42,0.1272,N/A,N/A,N/A,N/A,25.364
+RES-025,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=salt_pepper,level=0.02,filter=input (unprocessed),mse=576.2901,psnr=20.5639",42,0.1272,N/A,N/A,N/A,N/A,20.564
+RES-026,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=salt_pepper,level=0.02,filter=arithmetic_mean,mse=72.4396,psnr=29.5605",42,0.1272,N/A,N/A,N/A,N/A,29.56
+RES-027,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=salt_pepper,level=0.02,filter=harmonic_mean,mse=515.8077,psnr=30.8752",42,0.1272,N/A,N/A,N/A,N/A,30.875
+RES-028,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=salt_pepper,level=0.02,filter=median,mse=1.9774,psnr=47.8122",42,0.1272,N/A,N/A,N/A,N/A,47.812
+RES-029,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=salt_pepper,level=0.02,filter=max,mse=4481.6298,psnr=12.4193",42,0.1272,N/A,N/A,N/A,N/A,12.419
+RES-030,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=salt_pepper,level=0.02,filter=min,mse=553.1618,psnr=29.2916",42,0.1272,N/A,N/A,N/A,N/A,29.292
+RES-031,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=salt_pepper,level=0.02,filter=midpoint,mse=1207.4883,psnr=17.3662",42,0.1272,N/A,N/A,N/A,N/A,17.366
+RES-032,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=salt_pepper,level=0.02,filter=alpha_trimmed,mse=2.4996,psnr=45.988",42,0.1272,N/A,N/A,N/A,N/A,45.988
+RES-033,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=salt_pepper,level=0.05,filter=input (unprocessed),mse=1432.6697,psnr=16.6049",42,0.1272,N/A,N/A,N/A,N/A,16.605
+RES-034,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=salt_pepper,level=0.05,filter=arithmetic_mean,mse=191.8897,psnr=25.3419",42,0.1272,N/A,N/A,N/A,N/A,25.342
+RES-035,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=salt_pepper,level=0.05,filter=harmonic_mean,mse=1213.5929,psnr=27.313",42,0.1272,N/A,N/A,N/A,N/A,27.313
+RES-036,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=salt_pepper,level=0.05,filter=median,mse=2.5719,psnr=46.5908",42,0.1272,N/A,N/A,N/A,N/A,46.591
+RES-037,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=salt_pepper,level=0.05,filter=max,mse=10446.5459,psnr=8.8384",42,0.1272,N/A,N/A,N/A,N/A,8.838
+RES-038,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=salt_pepper,level=0.05,filter=min,mse=1245.052,psnr=26.6207",42,0.1272,N/A,N/A,N/A,N/A,26.621
+RES-039,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=salt_pepper,level=0.05,filter=midpoint,mse=2788.5684,psnr=13.7421",42,0.1272,N/A,N/A,N/A,N/A,13.742
+RES-040,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=salt_pepper,level=0.05,filter=alpha_trimmed,mse=6.201,psnr=40.641",42,0.1272,N/A,N/A,N/A,N/A,40.641
+RES-041,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=salt_pepper,level=0.1,filter=input (unprocessed),mse=2859.2485,psnr=13.6017",42,0.1272,N/A,N/A,N/A,N/A,13.602
+RES-042,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=salt_pepper,level=0.1,filter=arithmetic_mean,mse=435.2221,psnr=21.8007",42,0.1272,N/A,N/A,N/A,N/A,21.801
+RES-043,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=salt_pepper,level=0.1,filter=harmonic_mean,mse=2189.9694,psnr=24.8287",42,0.1272,N/A,N/A,N/A,N/A,24.829
+RES-044,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=salt_pepper,level=0.1,filter=median,mse=6.5791,psnr=40.7811",42,0.1272,N/A,N/A,N/A,N/A,40.781
+RES-045,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=salt_pepper,level=0.1,filter=max,mse=18877.3254,psnr=6.3048",42,0.1272,N/A,N/A,N/A,N/A,6.305
+RES-046,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=salt_pepper,level=0.1,filter=min,mse=2213.1345,psnr=24.5187",42,0.1272,N/A,N/A,N/A,N/A,24.519
+RES-047,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=salt_pepper,level=0.1,filter=midpoint,mse=4950.9639,psnr=11.2693",42,0.1272,N/A,N/A,N/A,N/A,11.269
+RES-048,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=salt_pepper,level=0.1,filter=alpha_trimmed,mse=29.8777,psnr=33.4215",42,0.1272,N/A,N/A,N/A,N/A,33.421
+RES-049,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=speckle,level=0.05,filter=input (unprocessed),mse=14.6299,psnr=46.5241",42,0.1272,N/A,N/A,N/A,N/A,46.524
+RES-050,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=speckle,level=0.05,filter=arithmetic_mean,mse=4.4849,psnr=45.6096",42,0.1272,N/A,N/A,N/A,N/A,45.61
+RES-051,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=speckle,level=0.05,filter=harmonic_mean,mse=5.8281,psnr=43.7742",42,0.1272,N/A,N/A,N/A,N/A,43.774
+RES-052,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=speckle,level=0.05,filter=median,mse=4.7951,psnr=46.1129",42,0.1272,N/A,N/A,N/A,N/A,46.113
+RES-053,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=speckle,level=0.05,filter=max,mse=84.7802,psnr=33.0792",42,0.1272,N/A,N/A,N/A,N/A,33.079
+RES-054,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=speckle,level=0.05,filter=min,mse=81.8585,psnr=33.7143",42,0.1272,N/A,N/A,N/A,N/A,33.714
+RES-055,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=speckle,level=0.05,filter=midpoint,mse=9.4506,psnr=42.0316",42,0.1272,N/A,N/A,N/A,N/A,42.032
+RES-056,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=speckle,level=0.05,filter=alpha_trimmed,mse=4.109,psnr=46.3256",42,0.1272,N/A,N/A,N/A,N/A,46.326
+RES-057,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=speckle,level=0.15,filter=input (unprocessed),mse=109.5803,psnr=37.1029",42,0.1272,N/A,N/A,N/A,N/A,37.103
+RES-058,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=speckle,level=0.15,filter=arithmetic_mean,mse=16.1604,psnr=42.8374",42,0.1272,N/A,N/A,N/A,N/A,42.837
+RES-059,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=speckle,level=0.15,filter=harmonic_mean,mse=23.9717,psnr=40.6837",42,0.1272,N/A,N/A,N/A,N/A,40.684
+RES-060,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=speckle,level=0.15,filter=median,mse=24.7076,psnr=41.7715",42,0.1272,N/A,N/A,N/A,N/A,41.771
+RES-061,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=speckle,level=0.15,filter=max,mse=245.8644,psnr=29.9097",42,0.1272,N/A,N/A,N/A,N/A,29.91
+RES-062,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=speckle,level=0.15,filter=min,mse=376.1962,psnr=30.5022",42,0.1272,N/A,N/A,N/A,N/A,30.502
+RES-063,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=speckle,level=0.15,filter=midpoint,mse=32.9878,psnr=39.6985",42,0.1272,N/A,N/A,N/A,N/A,39.699
+RES-064,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=speckle,level=0.15,filter=alpha_trimmed,mse=18.4861,psnr=42.7024",42,0.1272,N/A,N/A,N/A,N/A,42.702
+RES-065,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=speckle,level=0.3,filter=input (unprocessed),mse=371.4193,psnr=31.2463",42,0.1272,N/A,N/A,N/A,N/A,31.246
+RES-066,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=speckle,level=0.3,filter=arithmetic_mean,mse=58.976,psnr=39.13",42,0.1272,N/A,N/A,N/A,N/A,39.13
+RES-067,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=speckle,level=0.3,filter=harmonic_mean,mse=207.5948,psnr=34.2009",42,0.1272,N/A,N/A,N/A,N/A,34.201
+RES-068,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=speckle,level=0.3,filter=median,mse=80.0898,psnr=37.6079",42,0.1272,N/A,N/A,N/A,N/A,37.608
+RES-069,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=speckle,level=0.3,filter=max,mse=498.2057,psnr=26.2779",42,0.1272,N/A,N/A,N/A,N/A,26.278
+RES-070,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=speckle,level=0.3,filter=min,mse=1377.6858,psnr=26.3842",42,0.1272,N/A,N/A,N/A,N/A,26.384
+RES-071,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=speckle,level=0.3,filter=midpoint,mse=158.5867,psnr=35.938",42,0.1272,N/A,N/A,N/A,N/A,35.938
+RES-072,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=speckle,level=0.3,filter=alpha_trimmed,mse=58.2563,psnr=38.7321",42,0.1272,N/A,N/A,N/A,N/A,38.732
+RES-073,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=poisson,level=60.0,filter=input (unprocessed),mse=144.9646,psnr=29.7482",42,0.1272,N/A,N/A,N/A,N/A,29.748
+RES-074,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=poisson,level=60.0,filter=arithmetic_mean,mse=19.9666,psnr=38.2659",42,0.1272,N/A,N/A,N/A,N/A,38.266
+RES-075,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=poisson,level=60.0,filter=harmonic_mean,mse=55.6771,psnr=31.4675",42,0.1272,N/A,N/A,N/A,N/A,31.467
+RES-076,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=poisson,level=60.0,filter=median,mse=32.6612,psnr=35.8238",42,0.1272,N/A,N/A,N/A,N/A,35.824
+RES-077,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=poisson,level=60.0,filter=max,mse=390.6972,psnr=24.2815",42,0.1272,N/A,N/A,N/A,N/A,24.282
+RES-078,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=poisson,level=60.0,filter=min,mse=405.7167,psnr=26.3523",42,0.1272,N/A,N/A,N/A,N/A,26.352
+RES-079,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=poisson,level=60.0,filter=midpoint,mse=37.7027,psnr=35.0294",42,0.1272,N/A,N/A,N/A,N/A,35.029
+RES-080,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=poisson,level=60.0,filter=alpha_trimmed,mse=23.8624,psnr=37.3917",42,0.1272,N/A,N/A,N/A,N/A,37.392
+RES-081,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=poisson,level=20.0,filter=input (unprocessed),mse=391.4125,psnr=25.0561",42,0.1272,N/A,N/A,N/A,N/A,25.056
+RES-082,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=poisson,level=20.0,filter=arithmetic_mean,mse=54.0639,psnr=34.0101",42,0.1272,N/A,N/A,N/A,N/A,34.01
+RES-083,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=poisson,level=20.0,filter=harmonic_mean,mse=208.9461,psnr=26.3526",42,0.1272,N/A,N/A,N/A,N/A,26.353
+RES-084,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=poisson,level=20.0,filter=median,mse=97.226,psnr=30.589",42,0.1272,N/A,N/A,N/A,N/A,30.589
+RES-085,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=poisson,level=20.0,filter=max,mse=912.147,psnr=19.8101",42,0.1272,N/A,N/A,N/A,N/A,19.81
+RES-086,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=poisson,level=20.0,filter=min,mse=1012.9768,psnr=23.5694",42,0.1272,N/A,N/A,N/A,N/A,23.569
+RES-087,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=poisson,level=20.0,filter=midpoint,mse=128.1806,psnr=29.2011",42,0.1272,N/A,N/A,N/A,N/A,29.201
+RES-088,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=poisson,level=20.0,filter=alpha_trimmed,mse=64.8192,psnr=32.7388",42,0.1272,N/A,N/A,N/A,N/A,32.739
+RES-089,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,input (unprocessed),"noise=poisson,level=8.0,filter=input (unprocessed),mse=881.5151,psnr=21.2042",42,0.1272,N/A,N/A,N/A,N/A,21.204
+RES-090,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,arithmetic_mean,"noise=poisson,level=8.0,filter=arithmetic_mean,mse=134.4316,psnr=30.2938",42,0.1272,N/A,N/A,N/A,N/A,30.294
+RES-091,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,harmonic_mean,"noise=poisson,level=8.0,filter=harmonic_mean,mse=702.7275,psnr=22.9709",42,0.1272,N/A,N/A,N/A,N/A,22.971
+RES-092,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,median,"noise=poisson,level=8.0,filter=median,mse=252.1083,psnr=26.735",42,0.1272,N/A,N/A,N/A,N/A,26.735
+RES-093,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,max,"noise=poisson,level=8.0,filter=max,mse=1986.5995,psnr=15.8027",42,0.1272,N/A,N/A,N/A,N/A,15.803
+RES-094,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,min,"noise=poisson,level=8.0,filter=min,mse=2118.3761,psnr=21.8028",42,0.1272,N/A,N/A,N/A,N/A,21.803
+RES-095,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,midpoint,"noise=poisson,level=8.0,filter=midpoint,mse=396.7996,psnr=23.6899",42,0.1272,N/A,N/A,N/A,N/A,23.69
+RES-096,2026-12-11,Ahmad Mamoud,Study-restoration,restoration,alpha_trimmed,"noise=poisson,level=8.0,filter=alpha_trimmed,mse=158.7355,psnr=28.8385",42,0.1272,N/A,N/A,N/A,N/A,28.838
+FRQ-001,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,ideal low-pass,"d0=25.0,filter=ideal low-pass,psnr=30.1587,ringing_pct=0.0014",42,0.1476,N/A,N/A,N/A,N/A,30.159
+FRQ-002,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,butterworth low-pass,"d0=25.0,filter=butterworth low-pass,psnr=30.5391,ringing_pct=0.0",42,0.1476,N/A,N/A,N/A,N/A,30.539
+FRQ-003,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,gaussian low-pass,"d0=25.0,filter=gaussian low-pass,psnr=30.4515,ringing_pct=0.0",42,0.1476,N/A,N/A,N/A,N/A,30.451
+FRQ-004,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,spatial Gaussian (equivalent),"d0=25.0,filter=spatial Gaussian (equivalent),psnr=30.5902,ringing_pct=0.0",42,0.1476,N/A,N/A,N/A,N/A,30.59
+FRQ-005,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,ideal low-pass,"d0=45.0,filter=ideal low-pass,psnr=29.3154,ringing_pct=0.0374",42,0.1476,N/A,N/A,N/A,N/A,29.315
+FRQ-006,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,butterworth low-pass,"d0=45.0,filter=butterworth low-pass,psnr=29.8531,ringing_pct=0.0002",42,0.1476,N/A,N/A,N/A,N/A,29.853
+FRQ-007,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,gaussian low-pass,"d0=45.0,filter=gaussian low-pass,psnr=29.3819,ringing_pct=0.0",42,0.1476,N/A,N/A,N/A,N/A,29.382
+FRQ-008,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,spatial Gaussian (equivalent),"d0=45.0,filter=spatial Gaussian (equivalent),psnr=29.4121,ringing_pct=0.0",42,0.1476,N/A,N/A,N/A,N/A,29.412
+FRQ-009,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,ideal low-pass,"d0=70.0,filter=ideal low-pass,psnr=27.2461,ringing_pct=1.1579",42,0.1476,N/A,N/A,N/A,N/A,27.246
+FRQ-010,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,butterworth low-pass,"d0=70.0,filter=butterworth low-pass,psnr=27.9486,ringing_pct=0.0013",42,0.1476,N/A,N/A,N/A,N/A,27.949
+FRQ-011,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,gaussian low-pass,"d0=70.0,filter=gaussian low-pass,psnr=27.2913,ringing_pct=0.0",42,0.1476,N/A,N/A,N/A,N/A,27.291
+FRQ-012,2026-12-11,Ahmad Mamoud,Study-frequency,frequency,spatial Gaussian (equivalent),"d0=70.0,filter=spatial Gaussian (equivalent),psnr=26.7826,ringing_pct=0.0",42,0.1476,N/A,N/A,N/A,N/A,26.783
+EDG-001,2026-12-11,Adham Hatem,Study-edge_detectors,edge_detectors,roberts,"detector=roberts,mean_iou=0.5713",42,0.1174,0.5713,N/A,N/A,N/A,N/A
+EDG-002,2026-12-11,Adham Hatem,Study-edge_detectors,edge_detectors,prewitt,"detector=prewitt,mean_iou=0.5646",42,0.1174,0.5646,N/A,N/A,N/A,N/A
+EDG-003,2026-12-11,Adham Hatem,Study-edge_detectors,edge_detectors,sobel,"detector=sobel,mean_iou=0.5691",42,0.1174,0.5691,N/A,N/A,N/A,N/A
+EDG-004,2026-12-11,Adham Hatem,Study-edge_detectors,edge_detectors,laplacian,"detector=laplacian,mean_iou=0.2994",42,0.1174,0.2994,N/A,N/A,N/A,N/A
+EDG-005,2026-12-11,Adham Hatem,Study-edge_detectors,edge_detectors,log,"detector=log,mean_iou=0.3875",42,0.1174,0.3875,N/A,N/A,N/A,N/A
+ROB-001,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=10.0,42,15.52,0.7219,0.1865,0.3343,15.62,N/A
+ROB-002,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=10.0,101,24.191,0.7216,0.1851,0.334,15.27,N/A
+ROB-003,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=10.0,202,29.324,0.7206,0.1884,0.3339,15.93,N/A
+ROB-004,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=25.0,42,28.443,0.5504,0.2322,0.1452,42.4,N/A
+ROB-005,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=25.0,101,28.565,0.5497,0.23,0.1421,41.28,N/A
+ROB-006,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=25.0,202,29.323,0.5426,0.2345,0.1399,43.36,N/A
+ROB-007,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=45.0,42,26.105,0.4244,0.1951,0.0606,73.3,N/A
+ROB-008,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=45.0,101,20.769,0.4267,0.194,0.0606,69.62,N/A
+ROB-009,2026-12-11,Mohammed Tarek,Robustness-C+watershed,full,gaussian_noise,sigma=45.0,202,21.126,0.417,0.1945,0.0581,74.5,N/A

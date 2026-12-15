@@ -1,0 +1,6 @@
+{
+  "low_contrast": 5,
+  "touching_merged_nuclei": 6,
+  "boundary_scale_mismatch": 6,
+  "uneven_illumination_overseg": 3
+}

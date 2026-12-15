@@ -1,0 +1,62 @@
+project:
+  name: CSE281 DSB 2018 Nuclei Segmentation
+  seed: 42
+  dev_ratio: 0.7
+paths:
+  # No personal path here: use --data-dir or the CSE281_DATA_DIR environment variable.
+  dataset_dir: null
+  splits_file: data/splits.json
+  experiment_log: experiments/experiment_log.csv
+  final_config: configs/final.yaml
+  figures_dir: experiments/figures
+preprocessing:
+  target_size:
+  - 256
+  - 256
+degradation:
+  # Three increasing levels per noise type (gaussian: sigma, salt_pepper: fraction,
+  # speckle: sigma of the multiplier, poisson: photon peak - smaller is noisier).
+  levels:
+    gaussian: [10.0, 25.0, 45.0]
+    salt_pepper: [0.02, 0.05, 0.10]
+    speckle: [0.05, 0.15, 0.30]
+    poisson: [60.0, 20.0, 8.0]
+  study_images: 40
+  gaussian_sigmas:
+  - 10.0
+  - 25.0
+  - 45.0
+  sp_amounts:
+  - 0.02
+  - 0.05
+  - 0.1
+  seeds:
+  - 42
+  - 101
+  - 202
+team:
+  # Names written to the experiment log (member id -> real name).
+  member1: Mohammed Tarek
+  member2: George Amir
+  member3: Jana Yasser
+  member4: Ahmad Mamoud
+  member5: Adham Hatem
+  member6: Youssef Mamdouh
+# Shared parameters used by Pipelines A, B and C (each pipeline reads what it needs).
+pipeline_c:
+  use_clahe: true
+  clahe_clip: 2.0
+  clahe_grid: [8, 8]
+  use_median: true
+  median_ksize: 3
+  butterworth_d0: 45.0
+  butterworth_order: 2
+  adaptive_block: 35
+  adaptive_c: -5
+  threshold_method: otsu
+  use_morphology: true
+  morph_shape: ellipse
+  morph_ksize: 3
+  min_object_size: 25
+  split: none
+  ws_min_distance: 5

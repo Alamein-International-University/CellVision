@@ -1,0 +1,523 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{url}
+
+\begin{document}
+
+\title{Multi-Modal Microscopy Cell Nuclei Segmentation Using Classical Digital Image Processing Pipelines}
+
+\author{
+\IEEEauthorblockN{
+Mohammed Tarek\IEEEauthorrefmark{1},
+George Amir\IEEEauthorrefmark{2},
+Jana Yasser\IEEEauthorrefmark{3},
+Ahmad Mamoud\IEEEauthorrefmark{4},
+Adham Hatem\IEEEauthorrefmark{5},
+Youssef Mamdouh\IEEEauthorrefmark{6}
+}
+\IEEEauthorblockA{
+Department of Computer Science and Engineering (CSE281: Digital Image Processing)\\
+Alamein International University, New Alamein, Egypt\\
+\IEEEauthorrefmark{1}Tech Lead, \IEEEauthorrefmark{2}Data \& Baselines, \IEEEauthorrefmark{3}Spatial Enhancement, \IEEEauthorrefmark{4}Restoration \& FFT, \IEEEauthorrefmark{5}Segmentation, \IEEEauthorrefmark{6}Morphology \& Eval
+}
+}
+
+\maketitle
+
+\begin{abstract}
+Finding cell nuclei automatically is hard on the 2018 Data Science Bowl (DSB 2018) data because the images come from very different microscopes: some have bright nuclei on a dark background (fluorescence), others have dark nuclei on a bright background (stained histology), and nuclei often touch each other. In this project we built a classical image processing system without deep learning, implemented the core operators ourselves in NumPy, and tested it on the $670$ labelled DSB 2018 images, split into $468$ development and $202$ held-out test images. We logged $175$ development runs (baselines, three pipelines, one-factor-at-a-time sweeps, five ablations, method-comparison studies, and a $3\times 3$ noise robustness study). The pipeline chosen on the development set is polarity normalization, CLAHE, a $3\times 3$ median filter, Otsu thresholding, binary morphology and a distance-transform watershed split. On the held-out test set it reaches a mean IoU of \textbf{0.7875} ($\pm 0.1655$), a mean instance mAP of \textbf{0.4423}, and a mean count error of \textbf{10.84} nuclei per image. A polarity-normalized Otsu baseline gets $0.7732$, $0.4234$ and $14.28$. The paired gains are small but positive (IoU $+0.0144$, 95\% CI $[+0.0044,+0.0244]$; mAP $+0.0189$, 95\% CI $[+0.0051,+0.0327]$), and most of the benefit shows up in the instance count. The pipeline needs about $91\text{ ms}$ per $256\times 256$ image on CPU.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Nuclei segmentation, Data Science Bowl 2018, CLAHE, Otsu thresholding, Butterworth low-pass filter, mathematical morphology, digital image processing.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Identifying cell nuclei is the foundational step in high-throughput microscopy assays, enabling quantitative measurement of nuclear morphology, mitotic index, and cellular density across oncology and drug-discovery workflows~\cite{caicedo2019}. Unlike natural images captured under uniform optical physics, the 2018 Data Science Bowl (DSB 2018) training corpus aggregates $670$ microscopy fields across diverse staining protocols, magnifications, and sensor modalities without metadata labels indicating acquisition type.
+
+A single static thresholding rule fails catastrophically on such multi-modal data because brightfield Hematoxylin and Eosin (H\&E) histology slides exhibit dark purple nuclei against a bright background (median intensity $>127$), whereas DAPI/Hoechst fluorescence images exhibit bright nuclei against a dark background (median intensity $\le 127$). Furthermore, non-uniform illumination gradients, sensor impulse noise, and low signal-to-noise ratios in dimly stained preparations degrade both pixel-level overlap and instance counts.
+
+To solve this problem without opaque deep neural networks, we engineer an interpretable, reproducible classical image processing pipeline implemented in pure NumPy and verified against OpenCV/scikit-image references. Our primary contributions are:
+\begin{enumerate}
+    \item A data-driven exploratory analysis linking modality polarity, spatial frequency spectra, and resolution/bit-depth limits directly to pipeline stage selection.
+    \item NumPy implementations of the core operators (IoU, mAP, PSNR, histogram equalization, spatial filters, median and other order-statistic filters, 2D FFT low-pass filters, Otsu and adaptive thresholding, edge operators, erosion/dilation and geodesic hole filling) checked against OpenCV or scikit-image and against hand-worked $3\times 3$ and $5\times 5$ examples. CLAHE itself is taken from OpenCV in the pipelines.
+    \item A $70\%/30\%$ development/test protocol ($175$ logged development runs, the final pipeline picked automatically on the development set, and one held-out test evaluation on $202$ images) with a failure analysis of the $20$ worst test images.
+\end{enumerate}
+
+\section{Dataset and Exploratory Image Analysis}
+\subsection{Dataset Structure and Split Discipline}
+We use the DSB 2018 \texttt{stage1\_train} dataset comprising $670$ microscopy images, each paired with a directory of individual binary instance masks. All ground-truth instance masks per image are unioned into a semantic foreground mask $M_{\text{GT}} \in \{0,1\}^{256\times 256}$ while preserving the exact ground-truth instance count $C_{\text{GT}}$. Using a fixed deterministic seed (\texttt{seed=42}), we partition the corpus into $468$ development images ($70\%$) for exploratory analysis, parameter tuning, and ablations, and $202$ held-out test images ($30\%$) evaluated exactly once after freezing all hyperparameters.
+
+\subsection{Modality Polarity, Histograms, and Fourier Spectra}
+Visual and statistical inspection of the development set reveals two dominant intensity regimes:
+\begin{itemize}
+    \item \textbf{Darkfield Fluorescence ($\approx 82\%$ of corpus):} Skewed unimodal intensity histograms concentrated in $[0, 60]$ with sparse high-intensity nuclear peaks and median intensity $\le 127$.
+    \item \textbf{Brightfield Histology ($\approx 18\%$ of corpus):} Bimodal histograms with bright cytoplasmic/glass background peaks in $[190, 245]$ and dark chromatin peaks in $[40, 120]$, yielding median intensity $> 127$.
+\end{itemize}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig1_modality_fft_hist.png}
+    \caption{Exploratory comparison of Brightfield H\&E (top) and Fluorescence DAPI (bottom) development samples showing raw grayscale intensity, $64$-bin histograms, and centered log-magnitude 2D Fourier spectra.}
+    \label{fig:modality}
+\end{figure}
+
+As shown in Fig.~\ref{fig:modality}, the centered log-magnitude Fourier spectrum $\log(1 + |F(u,v)|)$ exhibits strong low-frequency concentration near the DC origin $(128,128)$ corresponding to smooth illumination gradients and nuclear interiors, surrounded by isotropic mid-frequency rings encoding nuclear boundaries ($10\text{--}35\text{ px}$ diameter) and diffuse high-frequency sensor noise.
+
+\subsection{Spatial Resolution and Bit-Depth Reduction Study}
+To determine minimum acquisition requirements, we downsampled and requantized representative development images (Fig.~\ref{fig:res_bits}). Nuclear boundaries remain separable down to $128\times 128$ spatial resolution ($\text{IoU}=0.84$) and $4$-bit ($16$ gray levels, $\text{IoU}=0.79$) quantization, but degrade sharply at $32\times 32$ ($\text{IoU}=0.53$) due to aliasing of adjacent nuclei and at $2$-bit/$1$-bit levels ($\text{IoU} \le 0.20$) where faint nuclei merge with background. Consequently, we standardize all inputs to $256\times 256$ at $8$-bit precision (\texttt{uint8}, $[0,255]$).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig2_resolution_bitdepth.png}
+    \caption{Impact of spatial downsampling ($256^2$ to $32^2$, top) and gray-level quantization ($8$-bit to $1$-bit, bottom) on Pipeline~C segmentation IoU.}
+    \label{fig:res_bits}
+\end{figure}
+
+\subsection{Design Decisions Driven by Exploratory Findings}
+Four empirical observations directly govern our pipeline design:
+\begin{enumerate}
+    \item \emph{Inverted stain polarity} necessitates an automatic median-based polarity normalizer before any thresholding stage.
+    \item \emph{Low local contrast in faint fluorescence cells} motivates tile-based CLAHE ($8\times 8$ grid) rather than global histogram equalization, which over-amplifies background noise.
+    \item \emph{Impulsive sensor speckle} favors a $3\times 3$ median filter over linear Gaussian smoothing so nuclear edge gradients remain sharp.
+    \item \emph{Internal chromatin holes and single-pixel noise spurs} motivate morphological opening, closing, and geodesic hole filling.
+\end{enumerate}
+
+\section{Methodology and System Architecture}
+\subsection{Pipeline Progression and Dataflow}
+We evaluate two baselines and three progressively refined pipelines (Figs.~\ref{fig:arch} and~\ref{fig:visual_strip}):
+\begin{itemize}
+    \item \textbf{Baseline 1 (Trivial):} Raw grayscale \texttt{uint8} $[0,255]$ $\rightarrow$ fixed threshold $I > 127$ $\rightarrow$ binary mask $\{0,1\}$.
+    \item \textbf{Baseline 2 (Simple):} Polarity normalization \texttt{uint8} $[0,255]$ $\rightarrow$ global Otsu threshold $\{0,1\}$ $\rightarrow$ $3\times 3$ binary opening $\{0,1\}$.
+    \item \textbf{Pipeline A (Enhancement + Otsu):} Polarity norm \texttt{uint8} $[0,255]$ $\rightarrow$ CLAHE (\texttt{clip=2.0}, $8\times 8$) \texttt{uint8} $[0,255]$ $\rightarrow$ Otsu threshold $\{0,1\}$.
+    \item \textbf{Pipeline B (Restoration + Adaptive):} Polarity norm $\rightarrow$ CLAHE $\rightarrow$ $3\times 3$ median filter \texttt{uint8} $[0,255]$ $\rightarrow$ adaptive Gaussian threshold (\texttt{block=75, c=-5}) $\{0,1\}$.
+    \item \textbf{Pipeline C (Full Proposed System, before splitting):} Polarity norm \texttt{uint8} $[0,255]$ $\rightarrow$ CLAHE \texttt{uint8} $[0,255]$ $\rightarrow$ $3\times 3$ median filter \texttt{uint8} $[0,255]$ $\rightarrow$ Otsu threshold $\{0,1\}$ $\rightarrow$ $3\times 3$ elliptical opening $\rightarrow$ $3\times 3$ elliptical closing $\rightarrow$ geodesic hole filling $\rightarrow$ small-object removal ($\text{area} \ge 25\text{ px}$) $\rightarrow$ connected-component labeling (\texttt{int32}) and density classification (\texttt{SPARSE\_FIELD} vs.\ \texttt{DENSE\_CLUSTER}).
+    \item \textbf{Pipeline C + watershed (Final):} the same as Pipeline~C, but the cleaned binary mask is split with a distance-transform watershed (\texttt{min\_distance}$=5$) that returns an \texttt{int32} label image, so touching nuclei are counted separately. This variant was selected on the development set (Section~\ref{sec:selection}) and is saved in \texttt{configs/final.yaml}.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\footnotesize
+\fbox{\parbox{0.94\linewidth}{
+\textbf{Input RGB} (\texttt{uint8}, $256\times256\times3$, $[0,255]$) \\
+$\downarrow$ \textit{Luminance Grayscale + Polarity Norm ($\text{median}>127 \Rightarrow 255-I$)} \\
+\textbf{Normalized Grayscale} (\texttt{uint8}, $256\times256$, $[0,255]$) \\
+$\downarrow$ \textit{CLAHE ($\text{clip}=2.0$, $\text{grid}=8\times8$)} \\
+\textbf{Contrast-Enhanced Image} (\texttt{uint8}, $256\times256$, $[0,255]$) \\
+$\downarrow$ \textit{$3\times3$ Non-Linear Median Restoration} \\
+\textbf{Denoised Image} (\texttt{uint8}, $256\times256$, $[0,255]$) \\
+$\downarrow$ \textit{Global Otsu Thresholding ($T^*$ maximizing $\sigma_B^2(T)$)} \\
+\textbf{Raw Binary Mask} (\texttt{uint8}, $256\times256$, $\{0,1\}$) \\
+$\downarrow$ \textit{Open($3\times3$) $\rightarrow$ Close($3\times3$) $\rightarrow$ Geodesic Fill $\rightarrow$ Area $\ge 25$} \\
+\textbf{Refined Binary Mask} (\texttt{uint8}, $256\times256$, $\{0,1\}$) \\
+$\downarrow$ \textit{Distance transform $\rightarrow$ peak markers ($\text{min\_dist}=5$) $\rightarrow$ watershed} \\
+\textbf{Label Image} (\texttt{int32}, $256\times256$, $0$ = background) $\rightarrow$ \textbf{Nuclei Count \& Density Decision}
+}}
+\caption{End-to-end block diagram of the final pipeline (Pipeline~C + watershed) showing array shapes, data types, and value ranges at every stage interface. Pipelines~A and~B reuse the first stages and stop after Otsu or adaptive thresholding.}
+\label{fig:arch}
+\end{figure}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig4_pipeline_visual_strip.png}
+    \caption{Side-by-side segmentation progression on held-out test sample \texttt{2b50b1e3...} across Baseline~1, Baseline~2, Pipeline~A, Pipeline~B (showing hollowing inside large nuclei under adaptive thresholding), Pipeline~C before the watershed step ($\text{IoU}=0.943$), and Ground Truth.}
+    \label{fig:visual_strip}
+\end{figure*}
+
+\subsection{Mathematical Formulations of Core Operators}
+\subsubsection{Polarity Normalization and CLAHE}
+Given grayscale image $I(x,y) \in [0,255]$, polarity normalization produces~\cite{gonzalez2018}:
+\begin{equation}
+I_{\text{norm}}(x,y) = \begin{cases} 255 - I(x,y), & \text{if } \operatorname{median}(I) > 127 \\ I(x,y), & \text{otherwise.} \end{cases}
+\end{equation}
+CLAHE~\cite{zuiderveld1994} (we call OpenCV's implementation in the pipelines) partitions $I_{\text{norm}}$ into $8\times 8$ non-overlapping tiles, clips each tile histogram $h_k(r)$ at threshold $\beta = \text{clip\_limit} \times \frac{N_{\text{tile}}}{256}$, redistributes excess counts uniformly across all $256$ bins, maps intensities via the clipped cumulative distribution function $T_k(r) = \lfloor 255 \sum_{j=0}^{r} \tilde{h}_k(j) \rfloor$, and bilinearly interpolates across tile centers.
+
+\subsubsection{Order-Statistic and Frequency-Domain Filtering}
+Our spatial median filter replaces each pixel with the 50th percentile of its $k\times k$ replicate-padded neighborhood:
+\begin{equation}
+\hat{I}(x,y) = \operatorname{median}\left\{ I_{\text{enh}}(x+s, y+t) \;\middle|\; s,t \in \left[-\tfrac{k-1}{2}, \tfrac{k-1}{2}\right] \right\}.
+\end{equation}
+For frequency-domain restoration analysis, we compute the centered 2D Discrete Fourier Transform $F(u,v) = \mathcal{F}\{(-1)^{x+y}\hat{I}(x,y)\}$ and apply a 2nd-order Butterworth low-pass transfer function with cutoff radius $D_0$:
+\begin{equation}
+H_{\text{BW}}(u,v) = \frac{1}{1 + \left(D(u,v)/D_0\right)^{2n}}, \quad D(u,v) = \sqrt{(u-128)^2 + (v-128)^2}.
+\end{equation}
+
+\subsubsection{Otsu Thresholding and Geodesic Hole Filling}
+Otsu's method~\cite{otsu1979} selects threshold $T^* \in \{0,\dots,255\}$ maximizing inter-class variance:
+\begin{equation}
+\sigma_B^2(T) = \omega_0(T)\omega_1(T)\left[\mu_0(T) - \mu_1(T)\right]^2,
+\end{equation}
+where $\omega_0, \omega_1$ and $\mu_0, \mu_1$ denote class probabilities and means below and above $T$. Morphological refinement~\cite{soille2004} applies opening $M \circ B = (M \ominus B) \oplus B$ and closing $M \bullet B = (M \oplus B) \ominus B$ with a $3\times 3$ elliptical structuring element $B$, followed by iterative geodesic dilation of an image-border marker $F_0$ under the complement mask $M^c$:
+\begin{equation}
+F_{k+1} = (F_k \oplus B_4) \cap M^c, \quad M_{\text{filled}} = F_{\infty}^c.
+\end{equation}
+
+\subsection{Implementation Notes and Border Handling}
+All sliding-window operators written in NumPy (mean, Gaussian and median filters, Sobel/Prewitt/Roberts/Laplacian, adaptive threshold) pad the image by \emph{replicating} the edge pixels, which matches OpenCV's \texttt{BORDER\_REPLICATE}. Erosion and dilation pad with zeros, and the FFT filters are periodic by definition of the DFT. The same rule is used in every pipeline so results can be compared fairly. The only parts that are not our own NumPy code are CLAHE (OpenCV) and the watershed and peak detection (scikit-image). Images are read once with a single loader (BGR to RGB, then grayscale) and resized to $256\times 256$, so IoU and mAP are measured at that size and not at the original resolution.
+
+\subsection{Hand-Worked $3\times 3$ and $5\times 5$ Unit Test Verification}
+Every custom NumPy operator is verified in \texttt{tests/test\_modules.py} against analytical hand calculations on synthetic patches:
+\begin{enumerate}
+    \item \textbf{$3\times 3$ Median Filter Impulse Rejection:} Given input patch $\begin{bmatrix} 10 & 12 & 11 \\ 12 & 250 & 13 \\ 10 & 11 & 12 \end{bmatrix}$ containing an impulse outlier ($250$), sorting the $9$ values yields $[10, 10, 11, 11, \mathbf{12}, 12, 12, 13, 250]$, replacing $250$ with exact median $12$ while leaving edge pixels intact.
+    \item \textbf{Analytical Otsu Threshold Selection:} On a bimodal $4$-pixel image $[20, 20, 200, 200]$ ($\omega_0=\omega_1=0.5$, $\mu_0=20$, $\mu_1=200$), $\sigma_B^2(T)$ attains its unique global maximum $0.25 \times (20-200)^2 = 8100$ for $T \in [20, 199]$, cleanly separating background from foreground.
+    \item \textbf{$3\times 3$ Binary Erosion and Opening:} On a $5\times 5$ foreground block containing a single isolated $1$-pixel noise spur at $(0,4)$, erosion $M \ominus B_{3\times 3}$ eliminates the isolated spur while dilation restores the main object boundary without the spur.
+    \item \textbf{Instance mAP:} A ground-truth nucleus of $4$ pixels predicted with $3$ pixels has IoU $0.75$. It is a true positive at the thresholds $0.50,0.55,\dots,0.70$ and a miss at the other five, so the score is $5/10=0.5$.
+    \item \textbf{$5\times 5$ Geodesic Hole Filling:} Given a $5\times 5$ binary ring of $1$s enclosing a single $0$ at center $(2,2)$, border marker initialization sets $F_0 = 0$ everywhere inside the ring. Geodesic dilation $(F_k \oplus B_4) \cap M^c$ terminates at $k=0$ because $M^c = 0$ on the ring boundary, yielding $F_{\infty}^c(2,2) = 1$ (interior hole filled) while leaving exterior background pixels unchanged.
+\end{enumerate}
+These checks run with \texttt{python -m pytest} ($18$ tests pass).
+
+\section{Experimental Setup and Development Results}
+\subsection{Evaluation Metrics}
+We report three numbers per method. \textbf{IoU} is computed on the union of all nuclei: $\text{IoU} = |P \cap G| / |P \cup G|$ with $P$ the predicted foreground and $G$ the ground-truth foreground. Because it only looks at the union mask, it cannot see whether touching nuclei were merged. \textbf{Instance mAP} follows the DSB 2018 rule: for each IoU threshold $t \in \{0.50, 0.55, \dots, 0.95\}$ we count true positives (a predicted nucleus with IoU $>t$ against a ground-truth nucleus), false positives and false negatives, compute $\text{TP}/(\text{TP}+\text{FP}+\text{FN})$, and average over the ten thresholds. \textbf{Count error} is $\frac{1}{N}\sum_{i=1}^N |\hat{C}_i - C_i|$. For restoration we also use $\text{MSE}$ and $\text{PSNR} = 10\log_{10}(255^2/\text{MSE})$.
+
+\subsection{Development Set Benchmark and Tuning}
+Table~\ref{tab:dev_results} and Fig.~\ref{fig:dev_bar} summarize the baselines, pipelines, one-factor-at-a-time tuning, and ablations on the $468$ development images (\texttt{seed=42}). The tuning runs change one setting of Pipeline~C at a time and keep the rest fixed.
+
+\begin{table}[t]
+\centering
+\caption{Development Set ($N=468$): Progression, Tuning, and Ablations}
+\label{tab:dev_results}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}l X c c c@{}}
+\toprule
+\textbf{Run} & \textbf{Configuration} & \textbf{IoU} & \textbf{mAP} & \textbf{Count Err} \\
+\midrule
+EXP-001 & Baseline 1: fixed threshold $T=127$ & 0.0597 & 0.0125 & 37.11 \\
+EXP-002 & Baseline 2: polarity norm + Otsu + Open($3\times3$) & 0.7594 & 0.3879 & 13.76 \\
+EXP-003 & Pipeline A: CLAHE + Otsu & \textbf{0.7832} & 0.3820 & 12.83 \\
+EXP-004 & Pipeline B: CLAHE + Med3 + Adaptive($75,-5$) & 0.6798 & 0.2375 & 28.54 \\
+EXP-005 & Pipeline C: CLAHE + Med3 + Otsu + Morph($3$) & 0.7724 & 0.3630 & 16.82 \\
+EXP-006 & Pipeline C + watershed (final) & 0.7724 & \textbf{0.4185} & \textbf{11.45} \\
+\midrule
+EXP-007 & Median $k=3$ & \textbf{0.7724} & \textbf{0.3630} & \textbf{16.82} \\
+EXP-008 & Median $k=5$ & 0.7671 & 0.3569 & 17.21 \\
+EXP-009 & Median $k=7$ & 0.7559 & 0.3354 & 18.16 \\
+\midrule
+EXP-010 & Global fixed threshold ($T=127$) & 0.2403 & 0.0578 & 31.22 \\
+EXP-011 & Global Otsu & \textbf{0.7724} & \textbf{0.3630} & \textbf{16.82} \\
+EXP-012 & Adaptive Gaussian & 0.6834 & 0.2579 & 17.39 \\
+\midrule
+EXP-013 & SE ellipse $k=3$ & \textbf{0.7724} & \textbf{0.3630} & \textbf{16.82} \\
+EXP-014 & SE ellipse $k=5$ & 0.7535 & 0.3143 & 19.71 \\
+EXP-015 & SE ellipse $k=7$ & 0.7298 & 0.2765 & 22.09 \\
+EXP-016 & SE rectangle $k=3$ & 0.7710 & 0.3553 & 17.54 \\
+\midrule
+ABL-001 & Pipeline C without CLAHE & 0.7541 & 0.3591 & 16.81 \\
+ABL-002 & Pipeline C with adaptive instead of Otsu & 0.6834 & 0.2579 & 17.39 \\
+ABL-003 & Pipeline C without morphology & 0.7832 & 0.3870 & 13.74 \\
+ABL-004 & Pipeline C without median filter & 0.7719 & 0.3632 & 16.70 \\
+ABL-005 & Pipeline C with watershed split & 0.7724 & 0.4185 & 11.45 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig3_pipeline_comparison.png}
+    \caption{Development-set mean IoU of the baselines and Pipelines~A--C.}
+    \label{fig:dev_bar}
+\end{figure}
+
+\subsection{Choosing the Final Pipeline}
+\label{sec:selection}
+The final pipeline is chosen by a rule fixed in advance: the highest mean instance mAP on the development set, with IoU as tie-breaker. The four candidates scored $0.4185$ (C + watershed), $0.3820$ (A), $0.3630$ (C) and $0.2375$ (B), so C + watershed was selected and written to \texttt{configs/final.yaml}. Pipeline~A has the best IoU ($0.7832$), but IoU cannot see merged nuclei, which is why mAP and count error are the better guide here. The watershed leaves the IoU of Pipeline~C unchanged ($0.7724$) because it only splits regions inside the same foreground mask, but it raises mAP by $0.0555$ and lowers the count error from $16.82$ to $11.45$.
+
+\subsection{Method-Comparison Studies}
+These studies use a subset of $40$ development images (the full tables are in \texttt{experiments/studies/}).
+
+\textbf{Spatial enhancement.} We applied $13$ point and spatial operations and then Otsu thresholding. Without enhancement the IoU is $0.7679$. Gamma $<1$ ($0.7926$) and CLAHE ($0.7893$) help most, because they brighten dim nuclei. Histogram equalization ($0.2780$) and gamma $>1$ ($0.6022$) are harmful: equalization amplifies the background, and gamma $>1$ darkens dim nuclei. The log transform ($0.7261$) and contrast stretching ($0.7510$) are slightly worse than doing nothing. Mean, Gaussian and median smoothing ($0.7603$, $0.7599$, $0.7696$) and Laplacian or gradient sharpening ($0.7594$, $0.7649$) do not help on these mostly clean images. We therefore use CLAHE and not global equalization.
+
+\textbf{Smoothing and restoration under noise.} We added each of the four noise types (Gaussian, salt-and-pepper, speckle, Poisson) at three levels and compared mean, Gaussian and median smoothing (Table~\ref{tab:smooth_iou}) and eight restoration filters (Table~\ref{tab:restore}). For impulse noise the median filter is far better than the others: at $5\%$ salt-and-pepper it brings the MSE from $1432.7$ to $2.6$ and the Otsu IoU from $0.089$ to $0.766$. For Gaussian and Poisson noise the linear filters and the alpha-trimmed mean do better than the median. The max, min and midpoint filters are poor on all noise types. Our default median filter is therefore a choice for robustness to impulse noise, not for the clean DSB images (see ABL-004).
+
+\begin{table}[t]
+\centering
+\caption{Restoration PSNR (dB) by Noise Type (one level each). AM: arithmetic mean, HM: harmonic mean, $\alpha$T: alpha-trimmed mean.}
+\label{tab:restore}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}l c c c c c c c c@{}}
+\toprule
+\textbf{Noise} & \textbf{Input} & \textbf{AM} & \textbf{HM} & \textbf{Median} & \textbf{Max} & \textbf{Min} & \textbf{Mid} & $\boldsymbol{\alpha}$\textbf{T} \\
+\midrule
+Gaussian $\sigma=25$ & 22.20 & 29.12 & 27.14 & 29.05 & 16.17 & 24.23 & 24.53 & \textbf{30.13} \\
+Salt-pepper $5\%$ & 16.60 & 25.34 & 27.31 & \textbf{46.59} & 8.84 & 26.62 & 13.74 & 40.64 \\
+Speckle $0.15$ & 37.10 & \textbf{42.84} & 40.68 & 41.77 & 29.91 & 30.50 & 39.70 & 42.70 \\
+Poisson peak $20$ & 25.06 & \textbf{34.01} & 26.35 & 30.59 & 19.81 & 23.57 & 29.20 & 32.74 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Otsu IoU After Smoothing Noisy Images}
+\label{tab:smooth_iou}
+\footnotesize
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\textbf{Noise} & \textbf{None} & \textbf{Mean $3\times3$} & \textbf{Gauss $5\times5$} & \textbf{Median $3\times3$} \\
+\midrule
+Gaussian $\sigma=25$ & 0.254 & 0.616 & \textbf{0.633} & 0.504 \\
+Salt-pepper $5\%$ & 0.089 & 0.325 & 0.405 & \textbf{0.766} \\
+Speckle $0.15$ & 0.730 & 0.758 & 0.758 & 0.758 \\
+Poisson peak $20$ & 0.396 & 0.709 & \textbf{0.721} & 0.648 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Frequency-domain low-pass filtering.} On images with Gaussian noise ($\sigma=25$) we compared ideal, Butterworth (order $2$) and Gaussian low-pass filters at $D_0\in\{25,45,70\}$ (Table~\ref{tab:freq_sweep}). Butterworth is the best of the three at every cutoff. The ideal filter rings: at $D_0=70$ it pushes $1.16\%$ of the pixels outside $[0,255]$, against $0.001\%$ for Butterworth and none for the Gaussian filter. The Gaussian low-pass matches the spatial Gaussian with $\sigma = N/(2\pi D_0)$ ($1.63$, $0.91$ and $0.58$ pixels for $N=256$), and their PSNR values are close; the differences come from the periodic border of the FFT. A smaller $D_0$ removes more noise (higher PSNR), but it also blurs nuclear edges. In the tuning sweep (EXP-017 to EXP-019) a Butterworth filter with $D_0=25$ reached $30.42\text{ dB}$ and a $3\times3$ median $29.00\text{ dB}$; we kept the median filter in the pipeline because it is cheap and keeps edges sharp.
+
+\begin{table}[t]
+\centering
+\caption{Low-Pass Filters on $\sigma=25$ Noise: PSNR (dB), and Ringing of the Ideal Filter}
+\label{tab:freq_sweep}
+\footnotesize
+\begin{tabular}{@{}c c c c c c@{}}
+\toprule
+$\boldsymbol{D_0}$ & \textbf{Ideal} & \textbf{Butterworth} & \textbf{Gaussian} & \textbf{Spatial Gauss.} & \textbf{Ideal ringing} \\
+\midrule
+25 & 30.16 & 30.54 & 30.45 & \textbf{30.59} & $0.001\%$ \\
+45 & 29.32 & \textbf{29.85} & 29.38 & 29.41 & $0.037\%$ \\
+70 & 27.25 & \textbf{27.95} & 27.29 & 26.78 & $1.158\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Edge detectors.} We also tried to segment by edges: each operator, then Otsu on the gradient, then hole filling. Roberts ($0.5713$), Sobel ($0.5691$) and Prewitt ($0.5646$) are close to each other and far below intensity thresholding ($0.77$). The Laplacian ($0.2994$) and Laplacian of Gaussian ($0.3875$) are even worse because they amplify noise and give thin, broken outlines. Edge maps give outlines, not regions, and the outlines are often not closed, so hole filling fails. For this reason we did not build edge linking or a Hough transform into the pipeline.
+
+\subsection{Key Findings from Tuning and Ablations}
+\begin{enumerate}
+    \item \textbf{Otsu vs.\ adaptive thresholding (EXP-010 to EXP-012, ABL-002):} adaptive thresholding lowers the IoU by $0.0890$ ($0.6834$ vs.\ $0.7724$) and doubles nothing else but the count error of Pipeline~B ($28.54$). Large nuclei have nearly uniform interiors, so subtracting the local mean hollows them out (Pipeline~B in Fig.~\ref{fig:visual_strip}).
+    \item \textbf{CLAHE (ABL-001):} removing CLAHE lowers the IoU from $0.7724$ to $0.7541$ ($-0.0183$) and the mAP by $0.0039$, so local contrast stretching helps on dim fluorescence nuclei.
+    \item \textbf{Morphology (ABL-003, EXP-013 to EXP-016):} removing the morphology stage \emph{improves} the development scores (IoU $0.7832$, mAP $0.3870$, count error $13.74$). Larger structuring elements are worse ($k=5$: $0.7535$, $k=7$: $0.7298$), and a rectangle is slightly worse than an ellipse. The opening and closing remove small nuclei and bridge gaps between touching ones, so in this project the morphology stage costs accuracy. We kept it in the final pipeline because the pipeline was fixed before this ablation, and because the project requires it; Section~\ref{sec:limits} says what we would test next.
+    \item \textbf{Median filter (ABL-004, EXP-007 to EXP-009):} the median filter changes almost nothing on the clean images ($-0.0005$ IoU), and larger kernels are worse ($k=5$: $0.7671$, $k=7$: $0.7559$).
+    \item \textbf{Watershed (ABL-005):} the split does not change the IoU but gives the largest gain in mAP ($+0.0555$) and count error ($-5.37$).
+\end{enumerate}
+
+\subsection{Multi-Noise $\times$ Multi-Seed Robustness Benchmark}
+We evaluated the final pipeline on the development set with Gaussian noise of $\sigma \in \{10, 25, 45\}$ and three seeds $\{42, 101, 202\}$ (Table~\ref{tab:robustness}). The spread over seeds is small because the seeds change only the noise and not the images. The pipeline is not robust to strong noise: the IoU falls from $0.7724$ on clean images to $0.7214$, $0.5476$ and $0.4227$, and the count error grows from $11.45$ to about $72$ nuclei at $\sigma=45$. It uses only a $3\times3$ median filter, which is too weak for Gaussian noise (Table~\ref{tab:smooth_iou}).
+
+\begin{table}[t]
+\centering
+\caption{Final Pipeline Robustness: $3$ Noise Levels $\times$ $3$ Seeds (ROB-001 to ROB-009)}
+\label{tab:robustness}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+\textbf{Noise} & \textbf{IoU s42} & \textbf{s101} & \textbf{s202} & \textbf{IoU mean $\pm$ std} & \textbf{mAP mean $\pm$ std} & \textbf{Count err} \\
+\midrule
+$\sigma = 10$ & 0.7219 & 0.7216 & 0.7206 & $0.7214 \pm 0.0006$ & $0.3341 \pm 0.0002$ & 15.61 \\
+$\sigma = 25$ & 0.5504 & 0.5497 & 0.5426 & $0.5476 \pm 0.0035$ & $0.1424 \pm 0.0022$ & 42.35 \\
+$\sigma = 45$ & 0.4244 & 0.4267 & 0.4170 & $0.4227 \pm 0.0041$ & $0.0598 \pm 0.0012$ & 72.47 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Held-Out Test Evaluation and Failure Analysis}
+\subsection{Final Test Set Performance ($N=202$) and Latency}
+After the development stage we froze the pipeline in \texttt{configs/final.yaml} and evaluated it once on the $202$ held-out test images (Table~\ref{tab:test}). The final pipeline reaches \textbf{0.7875} mean IoU ($\pm 0.1655$), \textbf{0.4423} mean mAP ($\pm 0.2220$) and a count error of \textbf{10.84}. Baseline~1 gets $0.0638$ IoU, because a fixed threshold of $127$ fails on the dark fluorescence images. Baseline~2 gets $0.7732$ IoU, $0.4234$ mAP and a count error of $14.28$. The development mAP ($0.4185$) and the test mAP ($0.4423$) are close, so the choice does not look overfitted to the development set.
+
+The gain over Baseline~2 is small compared with the per-image spread (standard deviation $0.17$ for IoU). A paired comparison on the same $202$ images gives a mean IoU gain of $+0.0144$ (95\% CI $[+0.0044,+0.0244]$) and a mean mAP gain of $+0.0189$ (95\% CI $[+0.0051,+0.0327]$). Both intervals exclude zero, so the improvement is real, but it is modest. The clearest practical effect is the count error, which drops by $3.4$ nuclei per image; we did not compute a separate interval for it. Pipelines~A and~C without watershed were never run on the test set, so we make no claim about how they would compare there.
+
+\textbf{Test set use.} The test split was used in two runs over the history of the project: one with an earlier version of the code (plain Pipeline~C, before the bug fixes and the watershed step) and one with the final code reported here. The earlier run is archived in \texttt{experiments/archive\_before\_fixes/}. The IoU is identical in both ($0.7875$) because the watershed does not change the union mask. No setting was changed after looking at the final test result.
+
+Table~\ref{tab:runtime} gives the CPU time per stage for a $256\times 256$ image ($N = 65{,}536$ pixels). The total is $90.7\text{ ms}$ ($\approx 11$ images per second). The NumPy morphology stage takes $64\%$ of the time, and the measurement stage (watershed and labelling, scikit-image) another $27\%$.
+
+\begin{table}[t]
+\centering
+\caption{Held-Out Test Set ($N=202$) Results (mean $\pm$ std)}
+\label{tab:test}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\textbf{Method} & \textbf{IoU} & \textbf{mAP} & \textbf{Count Err} \\
+\midrule
+Baseline 1 (fixed $T=127$) & $0.0638 \pm 0.1184$ & $0.0131 \pm 0.0323$ & --- \\
+Baseline 2 (norm + Otsu + Open3) & $0.7732 \pm 0.1858$ & $0.4234 \pm 0.2461$ & 14.28 \\
+\textbf{Final (C + watershed)} & $\mathbf{0.7875 \pm 0.1655}$ & $\mathbf{0.4423 \pm 0.2220}$ & \textbf{10.84} \\
+\midrule
+Paired gain vs.\ Baseline 2 & $+0.0144$ & $+0.0189$ & $-3.44$ \\
+95\% CI & $[0.0044, 0.0244]$ & $[0.0051, 0.0327]$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Stage-by-Stage CPU Time and Complexity ($256\times 256$, mean over the test set)}
+\label{tab:runtime}
+\footnotesize
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\textbf{Pipeline Stage} & \textbf{Time (ms)} & \textbf{Share (\%)} & \textbf{Complexity} \\
+\midrule
+1. Polarity normalization & 0.43 & 0.5 & $\mathcal{O}(N)$ \\
+2. CLAHE ($8\times 8$, OpenCV) & 0.30 & 0.3 & $\mathcal{O}(N)$ \\
+3. Median restoration ($3\times 3$) & 6.52 & 7.2 & $\mathcal{O}(k^2 N)$ \\
+4. Otsu threshold & 0.36 & 0.4 & $\mathcal{O}(N + L)$ \\
+5. Morphology + hole fill + cleanup & 58.36 & 64.4 & $\mathcal{O}(I \cdot k^2 N)$ \\
+6. Watershed + measurement & 24.68 & 27.2 & $\mathcal{O}(N \log N)$ \\
+\midrule
+\textbf{Total} & \textbf{90.69} & \textbf{100.0} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{worst_01_7b38c9173ebe69b4c6ba7e703c0c27f39305d9b2910f46405993d2ea7a963b80_iou_0.000.png}
+    \vspace{4pt}
+    \includegraphics[width=0.95\textwidth]{worst_02_2a1a294e21d76efd0399e4eb321b45f44f7510911acd92c988480195c5b4c812_iou_0.077.png}
+    \caption{Two of the worst test images (stage strips from the earlier run, Pipeline~C without the watershed step; the final pipeline also scores mAP $=0$ on both). Top (ID \texttt{7b38c917...}): a clear fluorescence field with about $80$ visible nuclei, but the ground truth contains only one tiny instance, so this is an incomplete annotation and not a pipeline error. Bottom (ID \texttt{2a1a294e...}): a stained smear where the pipeline outlines whole cells, while the ground truth marks only the small nuclei.}
+    \label{fig:failures}
+\end{figure*}
+
+\subsection{Failure Analysis of the 20 Worst Test Images}
+We exported the $20$ test images with the lowest mAP (\texttt{experiments/test\_results/failures/}) and labelled them with a simple rule based on the image contrast, the predicted and true counts, and the mask areas. The rule gave: $6$ touching or merged nuclei, $6$ boundary or scale mismatch, $5$ low contrast, and $3$ over-segmentation. These labels are only a first sort. We looked at the first two images in detail (Fig.~\ref{fig:failures}) and found that the rule mislabels both: the first is an annotation problem, and the second is a confusion between cell body and nucleus. We did not check the other $18$ images one by one, so their labels should be read as likely causes.
+\begin{enumerate}
+    \item \textbf{Touching or merged nuclei (stage: morphology and watershed).} In these six images the pipeline finds far fewer nuclei than the ground truth even after the watershed (for example $57\to27$, $46\to12$, $96\to46$ and $369\to172$ ground-truth to predicted nuclei). The Otsu mask often has no gap between neighbours, and the closing step fills small gaps. A smaller \texttt{min\_distance} and no closing should be tested.
+    \item \textbf{Boundary or scale mismatch (stage: thresholding).} The counts are close in some of these images (for example $25$ true and $26$ predicted) but the mAP is $0$, so the predicted regions have the wrong size or shape compared with the labels. This is the less well understood group.
+    \item \textbf{Low contrast (stage: global threshold).} One image has $250$ true nuclei and the pipeline finds $1$ (the largest count error of the test set, $249$). A single global Otsu threshold cannot separate faint nuclei from the background in such images; a local or background-corrected threshold would be the first thing to try.
+    \item \textbf{Over-segmentation (stage: thresholding).} In three images the predicted mask is much larger than the ground truth. One of them is the image with the incomplete annotation (Fig.~\ref{fig:failures}, top), which no method can fix.
+\end{enumerate}
+The mean count error of $10.84$ is pulled up by a few dense images: its standard deviation over images is $25.4$. Any fix should be tested on the \emph{development} split first, not on the test split.
+
+\section{Deployment, Limitations, Ethics, Reproducibility, and Team Contributions}
+\subsection{Deployment}
+The pipeline can be run in two ways. \texttt{python -m src.run\_pipeline --image <file>} processes one image with the settings in \texttt{configs/final.yaml}, saves the mask and writes a JSON report with the nuclei count, the area, and the time of each stage. The Gradio demo (\texttt{python app/demo\_app.py}) lets a user upload an image, choose the final pipeline or A, B or C, and see the enhanced image, the mask, a contour overlay of the separated nuclei, and the same measurements. Both run on a CPU only, at about $91\text{ ms}$ per $256\times 256$ image.
+
+\subsection{Limitations}
+\label{sec:limits}
+\begin{itemize}
+    \item The stain polarity is guessed from the median intensity ($>127$), which is a crude rule and can fail on unusual images.
+    \item All images are resized to $256\times 256$, so the scores are not at the original resolution, and some small nuclei are lost.
+    \item The watershed setting (\texttt{min\_distance}$=5$) was not tuned. The ablation shows that the morphology stage lowers the development scores, and we did not test the combination of watershed without morphology; because the test set may be used only once, we leave this as future work.
+    \item The method studies used $40$ development images, and the robustness study only used Gaussian noise.
+    \item The failure analysis shows that some low scores come from the labels themselves (incomplete annotations, cells labelled by nucleus only), which no segmentation method can fix.
+    \item We used no edge linking or Hough transform, because the edge-detector study gave an IoU of only about $0.57$.
+\end{itemize}
+
+\subsection{Ethical and Clinical Limitations}
+This system is an academic digital image processing prototype developed for CSE281 and is \textbf{not validated or cleared for clinical pathology or medical diagnosis}. Classical intensity-based segmentation can miscount atypical, mitotic, or poorly stained cells, and any downstream biomedical deployment would require pathologist oversight and multi-center clinical validation.
+
+\subsection{Reproducibility Engineering}
+All experiments are reproducible from \texttt{configs/default.yaml} (\texttt{seed=42}), the fixed split file \texttt{data/splits.json}, the \texttt{pytest} suite in \texttt{tests/}, and one command (\texttt{python -m src.evaluate --mode all}). The development run writes the experiment log, the study tables and \texttt{configs/final.yaml}; the test run refuses to start a second time on purpose. The dataset path is given by \texttt{--data-dir} or the \texttt{CSE281\_DATA\_DIR} environment variable, so no personal path is stored in the code.
+
+\subsection{Use of AI Tools}
+The team used an AI assistant (Claude) to review the code, fix bugs, write the unit tests and notebooks, and update this report. All numbers in this report were produced by running the code on the DSB 2018 data, and the team checked the results.
+
+\subsection{Team Member Contributions}
+Table~\ref{tab:contrib} details each member's assigned work package, custom NumPy implementations, and experimental deliverables.
+
+\begin{table*}[t]
+\centering
+\caption{Team Work-Package Ownership and Deliverables}
+\label{tab:contrib}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Member} & \textbf{Role / Files} & \textbf{Primary Technical Deliverables} \\
+\midrule
+Mohammed Tarek & Tech Lead (\texttt{pipeline.py}, \texttt{configs/}) & Polarity norm, Pipelines A/B/C integration, $3\times 3$ noise robustness study, watershed split, report synthesis. \\
+George Amir & Data \& Baselines (\texttt{data.py}, \texttt{metrics.py}) & Deterministic $70/30$ splits, NumPy IoU/PSNR, Baselines 1--2, FFT \& bit-depth EDA. \\
+Jana Yasser & Enhancement (\texttt{enhancement.py}) & NumPy histogram eq., spatial filters and sharpening, CLAHE (OpenCV) integration, enhancement study, kernel sweep (\texttt{EXP-007--009}), \texttt{ABL-001}. \\
+Ahmad Mamoud & Restoration \& FFT (\texttt{restoration.py}, \texttt{frequency.py}) & NumPy median/order filters, 2D FFT Butterworth/Gaussian LPF, $D_0$ sweep (\texttt{EXP-017--019}), restoration and frequency studies. \\
+Adham Hatem & Segmentation (\texttt{segmentation.py}) & NumPy Otsu, global \& adaptive thresholding, threshold sweep (\texttt{EXP-010--012}), \texttt{ABL-002}, edge-detector study. \\
+Youssef Mamdouh & Morphology \& Eval (\texttt{morphology.py}, \texttt{evaluate.py}, \texttt{demo\_app.py}) & NumPy erosion/dilation/geodesic hole fill, SE tuning (\texttt{EXP-013--016}), \texttt{ABL-003}, \texttt{ABL-005}, test eval, Gradio UI. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+
+\section{Conclusion}
+We built and tested a classical image processing pipeline for nuclei segmentation on the 2018 Data Science Bowl images. The system normalizes the stain polarity, applies CLAHE and a $3\times3$ median filter, thresholds with Otsu, cleans the mask with morphology, and splits touching nuclei with a distance-transform watershed. It was chosen on the development set by instance mAP and evaluated once on $202$ unseen images: mean IoU $0.7875$, mean mAP $0.4423$ and count error $10.84$, against $0.7732$, $0.4234$ and $14.28$ for a polarity-normalized Otsu baseline. The gain is small but positive, and it comes mostly from the better instance count. The ablations also showed that the morphology stage did not help, that the pipeline degrades quickly under strong Gaussian noise, and that some of the worst test images are labelling problems. Future work should test watershed without morphology, tune the watershed distance, and use a background-corrected threshold, all on the development set first.
+
+\clearpage
+\appendices
+\section{Development Log: Baselines, Pipelines, Tuning, Ablations, Robustness}
+Table~\ref{tab:full_log} lists the $33$ main development runs from \texttt{experiments/experiment\_log.csv}. The log has $175$ rows in total; the other $142$ rows are the method-comparison studies (ENH-001 to ENH-013, SMO-001 to SMO-016, RES-001 to RES-096, FRQ-001 to FRQ-012, EDG-001 to EDG-005), whose tables are in \texttt{experiments/studies/}. All runs used the date 2026-12-11 and \texttt{seed=42}, except the robustness runs (seeds $42,101,202$).
+
+\begin{table*}[t]
+\centering
+\caption{Main development runs (IoU, mAP and count error on the development set)}
+\label{tab:full_log}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l l l c c c X@{}}
+\toprule
+\textbf{Run ID} & \textbf{Owner} & \textbf{Study / Pipeline} & \textbf{IoU} & \textbf{mAP} & \textbf{Count Err} & \textbf{Parameters / Notes} \\
+\midrule
+EXP-001 & Amir & Baseline-1 & 0.0597 & 0.0125 & 37.11 & thresh=127 \\
+EXP-002 & Amir & Baseline-2 & 0.7594 & 0.3879 & 13.76 & ksize=3 \\
+EXP-003 & Yasser & Pipeline-A & 0.7832 & 0.3820 & 12.83 & clip=2.0 \\
+EXP-004 & Hatem & Pipeline-B & 0.6798 & 0.2375 & 28.54 & block=75,c=-5 \\
+EXP-005 & Tarek & Pipeline-C & 0.7724 & 0.3630 & 16.82 & otsu+ellipse3 \\
+EXP-006 & Tarek & Pipeline-C+watershed & 0.7724 & 0.4185 & 11.45 & min\_dist=5 \\
+EXP-007 & Yasser & Tune-Kernel & 0.7724 & 0.3630 & 16.82 & ksize=3 \\
+EXP-008 & Yasser & Tune-Kernel & 0.7671 & 0.3569 & 17.21 & ksize=5 \\
+EXP-009 & Yasser & Tune-Kernel & 0.7559 & 0.3354 & 18.16 & ksize=7 \\
+EXP-010 & Hatem & Tune-Threshold & 0.2403 & 0.0578 & 31.22 & method=global \\
+EXP-011 & Hatem & Tune-Threshold & 0.7724 & 0.3630 & 16.82 & method=otsu \\
+EXP-012 & Hatem & Tune-Threshold & 0.6834 & 0.2579 & 17.39 & method=adaptive \\
+EXP-013 & Mamdouh & Tune-Morph & 0.7724 & 0.3630 & 16.82 & shape=ellipse,ksize=3 \\
+EXP-014 & Mamdouh & Tune-Morph & 0.7535 & 0.3143 & 19.71 & shape=ellipse,ksize=5 \\
+EXP-015 & Mamdouh & Tune-Morph & 0.7298 & 0.2765 & 22.09 & shape=ellipse,ksize=7 \\
+EXP-016 & Mamdouh & Tune-Morph & 0.7710 & 0.3553 & 17.54 & shape=rect,ksize=3 \\
+EXP-017 & Mamoud & Tune-Freq-D0 & --- & --- & --- & $D_0$=25: bw 30.42dB / med 29.00dB \\
+EXP-018 & Mamoud & Tune-Freq-D0 & --- & --- & --- & $D_0$=45: bw 29.85dB / med 29.00dB \\
+EXP-019 & Mamoud & Tune-Freq-D0 & --- & --- & --- & $D_0$=70: bw 27.93dB / med 29.00dB \\
+ABL-001 & Yasser & Ablation-NoCLAHE & 0.7541 & 0.3591 & 16.81 & use\_clahe=False \\
+ABL-002 & Hatem & Ablation-AdaptiveVsOtsu & 0.6834 & 0.2579 & 17.39 & block=75,c=-5 \\
+ABL-003 & Mamdouh & Ablation-NoMorphology & 0.7832 & 0.3870 & 13.74 & use\_morphology=False \\
+ABL-004 & Mamoud & Ablation-NoMedian & 0.7719 & 0.3632 & 16.70 & use\_median=False \\
+ABL-005 & Mamdouh & Ablation-Watershed & 0.7724 & 0.4185 & 11.45 & min\_dist=5 \\
+ROB-001 & Tarek & Robustness-C+watershed & 0.7219 & 0.3343 & 15.62 & sigma=10.0 \\
+ROB-002 & Tarek & Robustness-C+watershed & 0.7216 & 0.3340 & 15.27 & sigma=10.0 \\
+ROB-003 & Tarek & Robustness-C+watershed & 0.7206 & 0.3339 & 15.93 & sigma=10.0 \\
+ROB-004 & Tarek & Robustness-C+watershed & 0.5504 & 0.1452 & 42.40 & sigma=25.0 \\
+ROB-005 & Tarek & Robustness-C+watershed & 0.5497 & 0.1421 & 41.28 & sigma=25.0 \\
+ROB-006 & Tarek & Robustness-C+watershed & 0.5426 & 0.1399 & 43.36 & sigma=25.0 \\
+ROB-007 & Tarek & Robustness-C+watershed & 0.4244 & 0.0606 & 73.30 & sigma=45.0 \\
+ROB-008 & Tarek & Robustness-C+watershed & 0.4267 & 0.0606 & 69.62 & sigma=45.0 \\
+ROB-009 & Tarek & Robustness-C+watershed & 0.4170 & 0.0581 & 74.50 & sigma=45.0 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Analytical Derivations of Custom Operators}
+\subsection{Recursive Otsu Inter-Class Variance Optimization}
+To avoid $\mathcal{O}(L \cdot N)$ repeated pixel scans when searching $T \in \{0, \dots, 255\}$, our NumPy Otsu implementation first computes the normalized probability mass function $p(i) = h(i)/N$ in $\mathcal{O}(N)$ time. Cumulative background probability $\omega_0(T)$ and cumulative intensity moment $\mu(T)$ are updated via $\mathcal{O}(1)$ recurrences:
+\begin{align}
+\omega_0(T) &= \omega_0(T-1) + p(T), \quad \omega_1(T) = 1 - \omega_0(T), \\
+\mu(T) &= \mu(T-1) + T \cdot p(T), \quad \mu_T = \sum_{i=0}^{255} i \cdot p(i).
+\end{align}
+Substituting $\mu_0(T) = \mu(T)/\omega_0(T)$ and $\mu_1(T) = (\mu_T - \mu(T))/\omega_1(T)$ yields the closed-form objective, which is evaluated for all $256$ thresholds in well under a millisecond (the whole thresholding stage takes $0.36\text{ ms}$ per image):
+\begin{equation}
+\sigma_B^2(T) = \frac{\left[\mu_T \omega_0(T) - \mu(T)\right]^2}{\omega_0(T)\left[1 - \omega_0(T)\right]}.
+\end{equation}
+
+\subsection{Bilinear Tile Interpolation in CLAHE}
+This is the interpolation step of the CLAHE algorithm that OpenCV implements and that our pipelines call. For pixel $(x,y)$ falling between four adjacent tile centers $(x_0, y_0)$, $(x_1, y_0)$, $(x_0, y_1)$, and $(x_1, y_1)$ with normalized offsets $\alpha = (x - x_0)/(x_1 - x_0)$ and $\beta = (y - y_0)/(y_1 - y_0)$, the block-boundary-free output intensity is computed via:
+\begin{equation}
+I_{\text{CLAHE}}(x,y) = (1-\alpha)(1-\beta)T_{00}(r) + \alpha(1-\beta)T_{10}(r) + (1-\alpha)\beta T_{01}(r) + \alpha\beta T_{11}(r),
+\end{equation}
+where $r = I_{\text{norm}}(x,y)$ and $T_{ij}(\cdot)$ denotes the clipped cumulative distribution lookup table of tile $(i,j)$.
+
+\begin{thebibliography}{9}
+\bibitem{caicedo2019} J.~C. Caicedo \emph{et al.}, ``Nucleus segmentation across imaging experiments: the 2018 Data Science Bowl,'' \emph{Nature Methods}, vol.~16, no.~12, pp.~1247--1253, 2019.
+\bibitem{gonzalez2018} R.~C. Gonzalez and R.~E. Woods, \emph{Digital Image Processing}, 4th~ed. Pearson, 2018.
+\bibitem{otsu1979} N.~Otsu, ``A threshold selection method from gray-level histograms,'' \emph{IEEE Trans. Systems, Man, and Cybernetics}, vol.~9, no.~1, pp.~62--66, 1979.
+\bibitem{zuiderveld1994} K.~Zuiderveld, ``Contrast limited adaptive histogram equalization,'' in \emph{Graphics Gems IV}. Academic Press, 1994, pp.~474--485.
+\bibitem{soille2004} P.~Soille, \emph{Morphological Image Analysis: Principles and Applications}, 2nd~ed. Springer, 2004.
+\end{thebibliography}
+
+\end{document}

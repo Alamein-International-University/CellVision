@@ -1,0 +1,12 @@
+pipeline: "C"
+description: "Pipeline C with distance-transform watershed to split touching nuclei"
+clahe_clip: 2.0
+clahe_grid: [8, 8]
+median_ksize: 3
+threshold_method: otsu
+use_morphology: true
+morph_shape: ellipse
+morph_ksize: 3
+min_object_size: 25
+split: watershed
+ws_min_distance: 5
