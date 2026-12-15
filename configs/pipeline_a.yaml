@@ -1,0 +1,4 @@
+pipeline: "A"
+description: "Polarity norm + CLAHE + global Otsu threshold"
+clahe_clip: 2.0
+clahe_grid: [8, 8]

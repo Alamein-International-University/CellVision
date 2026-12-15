@@ -1,0 +1,19 @@
+{
+  "image": "C:\\Users\\George\\Desktop\\stage1_train\\2b50b1e3fa5c5aa39bc84ebfaea9961b7199c4d2488ae0b48d0b3459807d59d2\\images\\2b50b1e3fa5c5aa39bc84ebfaea9961b7199c4d2488ae0b48d0b3459807d59d2.png",
+  "pipeline": "C",
+  "measurement": {
+    "nuclei_count": 11,
+    "total_nuclei_area_px": 1809,
+    "nuclei_area_percent": 2.76,
+    "decision": "SPARSE_FIELD"
+  },
+  "timings_ms": {
+    "polarity_norm": 0.273,
+    "enhancement": 2.667,
+    "restoration": 3.691,
+    "segmentation": 0.182,
+    "morphology": 20.99,
+    "measurement": 0.307,
+    "total": 28.127
+  }
+}

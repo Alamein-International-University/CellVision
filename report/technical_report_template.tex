@@ -1,0 +1,61 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+
+\title{Automated Cell Nuclei Segmentation and Counting via Classical Digital Image Processing}
+\author{\IEEEauthorblockN{Team CSE281 -- Alamein International University}\\
+\IEEEauthorblockA{Faculty of Computer Science \& Engineering, Digital Image Processing (CSE281)}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Quantitative analysis of cell nuclei in microscopy images is essential for biomedical pathology, yet manual annotation is slow and multi-modality staining introduces inverted contrast, uneven illumination, and touching objects. We present a modular classical digital image processing pipeline evaluated on the 2018 Data Science Bowl dataset ($N=670$ images split $70/30$ into 469 development and 201 held-out test images). Starting from fixed global thresholding (Baseline 1) and Otsu with $3\times3$ opening (Baseline 2), our final Pipeline C combines automatic polarity normalization, CLAHE contrast enhancement, NumPy order-statistic median restoration, Gaussian adaptive thresholding, and NumPy morphological opening, closing, geodesic hole filling, and connected-component filtering.
+\end{abstract}
+
+\section{Introduction and Problem Statement}
+Pathology technicians and cell biologists require automated nuclei counts and nuclear area fractions from brightfield H\&E and fluorescence microscopy slides. False negatives omit dividing cells, while under-segmented touching nuclei distort cell counts.
+
+\section{Dataset and Exploratory Image Analysis}
+We use the publicly available 2018 Data Science Bowl (`stage1_train`, 670 images with instance masks). Exploratory inspection reveals two distinct intensity modalities: dark-background fluorescence ($<127$ median intensity) and bright-background H\&E histology ($>127$ median intensity). Centered log-magnitude DFT spectra show energy concentrated near the DC origin with radial high-frequency components corresponding to nuclear boundaries. Spatial downsampling below $0.25\times$ ($64\times64$) merges adjacent nuclei, while quantization below 3 bits (8 gray levels) erases faint nuclei.
+
+\section{Methodology}
+\subsection{Data Preparation and Metrics}
+All images are loaded via a unified loader into RGB \texttt{uint8}, grayscale \texttt{uint8}, and merged binary masks at $256\times256$. We evaluate segmentation using $\text{IoU} = |A \cap B| / |A \cup B|$ and absolute count error $|N_{\text{pred}} - N_{\text{gt}}|$, and restoration using $\text{PSNR} = 10 \log_{10}(255^2 / \text{MSE})$.
+
+\subsection{Pipelines A, B, and C}
+\begin{itemize}
+    \item \textbf{Pipeline A:} Polarity normalization $\rightarrow$ CLAHE ($\text{clip}=2.0$, $8\times8$) $\rightarrow$ NumPy Otsu threshold.
+    \item \textbf{Pipeline B:} Pipeline A $\rightarrow$ NumPy $3\times3$ median filter $\rightarrow$ Gaussian adaptive threshold ($\text{block}=35, C=-5$).
+    \item \textbf{Pipeline C:} Pipeline B $\rightarrow$ NumPy $3\times3$ elliptical opening \& closing $\rightarrow$ NumPy geodesic hole filling $\rightarrow$ connected-component area filter ($A \ge 25$ px).
+\end{itemize}
+
+\section{Experiments and Ablation Studies}
+All hyperparameter sweeps (median kernel size $k \in \{3,5,7\}$, structuring element shape and size) and four controlled ablations (removing CLAHE, Otsu vs.\ adaptive thresholding, spatial median vs.\ Butterworth frequency LPF, and morphology on/off) are logged in \texttt{experiments/experiment\_log.csv} strictly on the 469 development images.
+
+\section{Results and Failure Analysis}
+Held-out evaluation on the 201 test images and visual inspection of the 20 worst-performing images identify densely packed touching nuclei and extreme low-contrast fluorescence fields as the primary failure modes.
+
+\section{Deployment and Limitations}
+A single CLI entry point (\texttt{src/run\_pipeline.py}) and Gradio web demo (\texttt{app/demo\_app.py}) execute end-to-end inference. Because classical connected components lack watershed marker splitting, tightly touching nuclei remain merged.
+
+\section{Team Contributions}
+\begin{table}[h]
+\centering
+\caption{Work Package Ownership and NumPy Implementations}
+\begin{tabular}{lll}
+\toprule
+Role & Package & Custom NumPy Modules \\
+\midrule
+Member 1 & Tech Lead & \texttt{pipeline.py}, final multi-seed evaluation \\
+Member 2 & Data \& Baselines & \texttt{data.py}, \texttt{metrics.py} (MSE/PSNR/IoU) \\
+Member 3 & Enhancement & \texttt{enhancement.py} (Conv2D, HistEq) \\
+Member 4 & Restoration/Freq & \texttt{restoration.py}, \texttt{frequency.py} (Median, DFT) \\
+Member 5 & Segmentation & \texttt{segmentation.py} (Sobel, Otsu) \\
+Member 6 & Morph \& Eval & \texttt{morphology.py} (Erode, Dilate, HoleFill) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

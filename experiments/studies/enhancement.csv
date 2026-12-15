@@ -1,0 +1,14 @@
+method,mean_iou,std_after,defect_corrected
+identity,0.7678901478834067,16.241215533972714,none (reference)
+negative,0.02047008657594628,16.241215533972714,none for segmentation; it only inverts polarity
+log,0.7260620427785048,30.184836708455872,dim nuclei on a dark background (stretches low intensities)
+gamma<1,0.7925851327207797,21.394228804999862,dim nuclei (brightens mid-tones)
+gamma>1,0.6021979146734776,10.325774322515743,washed-out bright background (darkens mid-tones)
+stretch,0.7510188287103985,59.48193291607017,narrow histogram / low contrast
+hist_eq,0.2779764634769909,65.56220560644303,low global contrast (but amplifies background noise)
+clahe,0.7893237530703675,27.871193846641894,uneven illumination and local low contrast
+mean_3x3,0.7602582319178471,15.844479836118277,mild Gaussian noise (blurs edges)
+gaussian_5x5,0.7599200966652908,15.73456728466391,Gaussian-like grain with less edge blur than the mean
+median_3x3,0.7696291935984391,15.993361737423886,"salt-and-pepper noise, keeps edges"
+sharpen_laplacian,0.7594021490775211,17.176147518972357,blurred boundaries (also amplifies noise)
+sharpen_gradient,0.7649470340736664,18.574956155905493,blurred boundaries (edge emphasis)

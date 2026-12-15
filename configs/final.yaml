@@ -1,0 +1,43 @@
+pipeline: C
+label: C+watershed
+selected_by: highest mean instance mAP on the development split
+dev_scores:
+  A:
+    mean_iou: 0.7832
+    std_iou: 0.1744
+    mean_map: 0.382
+    mean_count_err: 12.8312
+  B:
+    mean_iou: 0.6798
+    std_iou: 0.175
+    mean_map: 0.2375
+    mean_count_err: 28.5449
+  C:
+    mean_iou: 0.7724
+    std_iou: 0.1738
+    mean_map: 0.363
+    mean_count_err: 16.8162
+  C+watershed:
+    mean_iou: 0.7724
+    std_iou: 0.1738
+    mean_map: 0.4185
+    mean_count_err: 11.4487
+params:
+  use_clahe: true
+  clahe_clip: 2.0
+  clahe_grid:
+  - 8
+  - 8
+  use_median: true
+  median_ksize: 3
+  butterworth_d0: 45.0
+  butterworth_order: 2
+  adaptive_block: 35
+  adaptive_c: -5
+  threshold_method: otsu
+  use_morphology: true
+  morph_shape: ellipse
+  morph_ksize: 3
+  min_object_size: 25
+  split: watershed
+  ws_min_distance: 5
